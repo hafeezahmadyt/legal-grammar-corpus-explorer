@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Legal Grammar & Syntactic Corpus Explorer — 200 Court Judgments</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">LC</div>
+        <div>
+          <h1>Legal Grammar &amp; Syntactic Corpus Explorer</h1>
+          <p class="subtitle">200 Court Judgments (50 per Category) &middot; 345,424 Words &middot; 15,829 Sentences &middot; 9,345 Extracted Clauses</p>
+        </div>
+      </div>
+      <nav class="nav-tabs" id="navTabs">
+        <button class="tab-btn active" data-tab="overview">Overview &amp; Charts</button>
+        <button class="tab-btn" data-tab="folders">4 Folders &amp; Cases</button>
+        <button class="tab-btn" data-tab="explorer">Clause &amp; Passive Explorer</button>
+        <button class="tab-btn" data-tab="methodology">Methodology &amp; Regex</button>
+        <button class="tab-btn" data-tab="documents">Documents &amp; Downloads</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="loadingBanner" class="loading-banner">Loading corpus datasets (200 judgments, 9,345 clauses, 8,961 passives)...</div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Cross-Category Grammatical Comparison</h2>
+          <span class="badge">50 Judgments per Folder</span>
+        </div>
+        <div class="table-wrap">
+          <table id="summaryTable" class="data-table"></table>
+        </div>
+      </div>
+
+      <div class="charts-2col">
+        <div class="card">
+          <div class="card-header"><h3>Words &amp; Sentences by Category</h3></div>
+          <div class="chart-box"><canvas id="chartWordsSents"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Clause &amp; Passive Rates (per 1,000 Words)</h3></div>
+          <div class="chart-box"><canvas id="chartRates"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-2col">
+        <div class="card">
+          <div class="card-header"><h3>Embedded Clause Subtypes</h3></div>
+          <div class="chart-box"><canvas id="chartEmbedded"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Parts of Speech (% of Total Words)</h3></div>
+          <div class="chart-box"><canvas id="chartPOS"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Publication-Grade Figures (300 DPI)</h2>
+          <span class="badge">Click any figure to enlarge</span>
+        </div>
+        <div class="figure-grid" id="masterFiguresGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 4 FOLDERS & CASES -->
+    <section id="tab-folders" class="tab-panel">
+      <div class="folder-grid" id="folderCards"></div>
+
+      <div id="folderCasesSection" class="card" style="display:none;">
+        <div class="card-header">
+          <div>
+            <h2 id="selectedFolderTitle">Folder Cases</h2>
+            <p class="muted" id="selectedFolderSubtitle"></p>
+          </div>
+          <div class="controls-inline">
+            <input type="text" id="caseSearchInput" class="input" placeholder="Search case filename..." />
+            <select id="caseSortSelect" class="select">
+              <option value="Sample_No">Sort: Sample #</option>
+              <option value="Word_Count">Sort: Word Count (High-Low)</option>
+              <option value="Avg_Words_Per_Sentence">Sort: Avg Words/Sent</option>
+              <option value="Subordinate_Clauses">Sort: Subordinate Clauses</option>
+              <option value="Embedded_Clauses_Total">Sort: Embedded Clauses</option>
+              <option value="Passive_Total">Sort: Passive Voice</option>
+              <option value="Nominalizations_Total">Sort: Nominalizations</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="casesTable" class="data-table clickable-rows"></table>
+        </div>
+      </div>
+
+      <!-- ARTICLE INSPECTOR -->
+      <div id="articleInspector" class="card article-inspector" style="display:none;">
+        <div class="inspector-header">
+          <div>
+            <div class="breadcrumb" id="inspectorBreadcrumb"></div>
+            <h2 id="inspectorTitle">Article Title</h2>
+          </div>
+          <div class="controls-inline">
+            <a id="inspectorDownloadTxt" class="btn btn-outline" href="#" download>Download .TXT</a>
+            <button id="closeInspectorBtn" class="btn btn-secondary">Back to Folder List</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid compact" id="inspectorKpis"></div>
+
+        <div class="inspector-subtabs">
+          <button class="subtab-btn active" data-subtab="reader">Sentence-by-Sentence Reader</button>
+          <button class="subtab-btn" data-subtab="art-clauses">Detected Clauses in This Case</button>
+          <button class="subtab-btn" data-subtab="art-passives">Detected Passives in This Case</button>
+          <button class="subtab-btn" data-subtab="art-pos">POS &amp; Nominalization Profile</button>
+        </div>
+
+        <div id="subtab-reader" class="subtab-panel active">
+          <div class="reader-toolbar">
+            <div class="filter-pills" id="sentenceFilterPills">
+              <button class="pill active" data-sfilter="all">All Sentences</button>
+              <button class="pill" data-sfilter="subordinate">With Subordinate Clauses</button>
+              <button class="pill" data-sfilter="embedded">With Embedded Clauses</button>
+              <button class="pill" data-sfilter="passive">With Passive Voice</button>
+            </div>
+            <input type="text" id="sentenceSearchInput" class="input" placeholder="Search within this judgment..." />
+          </div>
+          <div id="sentenceList" class="sentence-list"></div>
+        </div>
+
+        <div id="subtab-art-clauses" class="subtab-panel">
+          <div class="table-wrap"><table id="articleClausesTable" class="data-table clickable-rows"></table></div>
+        </div>
+
+        <div id="subtab-art-passives" class="subtab-panel">
+          <div class="table-wrap"><table id="articlePassivesTable" class="data-table clickable-rows"></table></div>
+        </div>
+
+        <div id="subtab-art-pos" class="subtab-panel">
+          <div id="articlePosDetails" class="pos-details-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLAUSE & PASSIVE EXPLORER -->
+    <section id="tab-explorer" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Global Clause &amp; Passive Provenance Explorer</h2>
+            <p class="muted">Find any detected clause or passive construction, inspect its exact sentence and surrounding context, or jump straight to its source judgment.</p>
+          </div>
+          <div class="mode-switch">
+            <button id="modeClausesBtn" class="btn btn-primary">Clauses (9,345)</button>
+            <button id="modePassivesBtn" class="btn btn-outline">Passives (8,961)</button>
+          </div>
+        </div>
+
+        <div class="explorer-filters">
+          <input type="text" id="explorerSearch" class="input" placeholder="Search marker, clause span, sentence text, or filename..." />
+          <select id="explorerCatFilter" class="select">
+            <option value="">All 4 Categories</option>
+            <option value="Civil">Civil</option>
+            <option value="Criminal">Criminal</option>
+            <option value="Family">Family</option>
+            <option value="Peshawar High Court judgments">Peshawar High Court judgments</option>
+          </select>
+          <select id="explorerTypeFilter" class="select">
+            <option value="">All Clause Types</option>
+          </select>
+          <input type="text" id="explorerMarkerFilter" class="input" placeholder="Filter marker (e.g. although, which, that)..." />
+        </div>
+
+        <div class="explorer-status">
+          <span id="explorerCountLabel">Showing 0 results</span>
+          <div class="pagination">
+            <button id="prevPageBtn" class="btn btn-outline btn-sm">Previous</button>
+            <span id="pageInfoLabel">Page 1</span>
+            <button id="nextPageBtn" class="btn btn-outline btn-sm">Next</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="explorerTable" class="data-table clickable-rows"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: METHODOLOGY & REGEX -->
+    <section id="tab-methodology" class="tab-panel">
+      <div class="card prose">
+        <h2>Methodology, Libraries &amp; Regular Expressions</h2>
+        <p>The corpus consists of processed plain-text (<code>.txt</code>) court judgments organized into four categories: <strong>Civil</strong> (53 available), <strong>Criminal</strong> (58 available), <strong>Family</strong> (56 available), and <strong>Peshawar High Court judgments</strong> (51 available). Using a fixed random seed (<code>42</code>), <strong>50 judgments</strong> were sampled from each folder (<strong>200 judgments</strong>, <strong>345,424 words</strong>, <strong>15,829 sentences</strong>).</p>
+
+        <h3>1. Libraries Used</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Library</th><th>What It Does</th><th>How We Used It</th></tr></thead>
+            <tbody>
+              <tr><td><strong>NLTK (Natural Language Toolkit)</strong></td><td>Python library for human language processing.</td><td>Split judgments into sentences (<em>Punkt</em>), split sentences into tokens (<em>TreebankWordTokenizer</em>), and assigned Penn Treebank part-of-speech tags (<em>Averaged Perceptron Tagger</em>).</td></tr>
+              <tr><td><strong>re (Regular Expressions)</strong></td><td>Built-in Python pattern-matching engine.</td><td>Filtered word tokens, matched nominalization suffixes, detected passive voice and infinitive clauses over tagged sequences, and cleaned punctuation spacing.</td></tr>
+              <tr><td><strong>collections (Counter)</strong></td><td>Built-in Python frequency counter.</td><td>Tallied word frequencies, Penn POS tags, nominalization suffixes, and clause types.</td></tr>
+              <tr><td><strong>random</strong></td><td>Built-in pseudo-random number generator.</td><td>Selected 50 judgments per folder using seed <code>42</code> for exact reproducibility.</td></tr>
+              <tr><td><strong>pandas &amp; NumPy</strong></td><td>Tabular data &amp; numerical computation.</td><td>Computed means, medians, standard deviations, normalized rates per 1,000 words, and exported CSV/XLSX tables.</td></tr>
+              <tr><td><strong>Matplotlib, openpyxl &amp; python-docx</strong></td><td>Charting and document generation.</td><td>Rendered 300-DPI charts, formatted Excel workbooks, and generated the complete Word report.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>2. Regular Expressions Used</h3>
+        <p>For syntactic matching, each tagged sentence is represented as space-separated <code>word/TAG</code> pairs (e.g., <code>the/DT suit/NN was/VBD dismissed/VBN by/IN the/DT court/NN</code>):</p>
+        <div class="regex-list">
+          <div class="regex-item"><strong>Word Token Filter:</strong> <code>[A-Za-z0-9]</code> &mdash; A token counts as a word only if it contains at least one letter or digit (excludes standalone punctuation).</div>
+          <div class="regex-item"><strong>Content Word Filter:</strong> <code>^[a-z]{3,}$</code> &mdash; Purely alphabetic words of 3+ letters, excluding common function stop words.</div>
+          <div class="regex-item"><strong>Passive Voice:</strong> <code>(?&lt;!\S)(?:be|is|am|are|was|were|been|being|got|gets|getting)/\S+ (?:(?:\S+/RB[RS]?|not/\S+|n't/\S+) ){0,2}\S+/VBN(?!\S)</code> &mdash; Matches auxiliary <em>be/get</em> + up to 2 adverbs/negations + past participle (<code>VBN</code>). If <code>by</code> follows within 4 tokens, it is classified as <em>agentive</em>; otherwise <em>agentless</em>.</div>
+          <div class="regex-item"><strong>Reduced Passive:</strong> <code>(?&lt;!\S)(?=(\S+)/NN\S* (\S+)/VBN (by|vide|under|in|on|before|against)/\S+(?!\S))</code> &mdash; Matches a noun directly followed by a past participle and preposition (e.g., <em>order passed by</em>).</div>
+          <div class="regex-item"><strong>Embedded Non-Finite Clause:</strong> <code>(?&lt;!\S)(?=(\S+)/(?:VB\S*|NN\S*|JJ) to/TO (\S+)/VB(?!\S))</code> &mdash; Matches infinitive <code>to + VB</code> complements following verbs, nouns, or adjectives (e.g., <em>directed to deposit</em>).</div>
+          <div class="regex-item"><strong>Nominalization Suffixes (applied to <code>NN/NNS</code> nouns, excluding non-derived words like <em>section, document, witness</em>):</strong>
+            <ul>
+              <li><code>-tion/-sion</code>: <code>^[a-z]{4,}(?:tion|sion|xion)s?$</code></li>
+              <li><code>-ment</code>: <code>^[a-z]{4,}ments?$</code></li>
+              <li><code>-ance/-ence</code>: <code>^[a-z]{4,}(?:ance|ence)s?$</code></li>
+              <li><code>-ity</code>: <code>^[a-z]{4,}(?:ity|ities)$</code></li>
+              <li><code>-ness</code>: <code>^[a-z]{4,}ness(?:es)?$</code></li>
+              <li><code>-al</code>: <code>^[a-z]{4,}als?$</code></li>
+              <li><code>-ure/-age</code>: <code>^[a-z]{4,}(?:ure|age)s?$</code></li>
+              <li><code>-ing (nominal)</code>: <code>^[a-z]{4,}ings?$</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>3. Clause Classification Rules</h3>
+        <ul>
+          <li><strong>Independent Clauses:</strong> Base 1 per sentence, +1 for each semicolon, +1 for each coordinating conjunction (<code>and, but, or, so, yet</code>) followed by its own subject and finite verb.</li>
+          <li><strong>Subordinate (Adverbial) Clauses:</strong> Subordinating conjunctions (<em>although, because, since, if, unless, while, whereas, when, provided that, etc.</em>) followed by a verb before the next clause boundary. Prepositional words (<em>before, after, since, until, till, as</em>) require a finite verb within 3 tokens so prepositional phrases like <em>before the court</em> are excluded.</li>
+          <li><strong>Embedded Relative Clauses:</strong> Relative markers (<em>who, whom, whose, which, that, whereby, wherein, etc.</em>) immediately following a noun antecedent and followed by a verb.</li>
+          <li><strong>Embedded Complement Clauses:</strong> <code>that</code> following cognitive/reporting verbs (<em>held, observed, contended, stated, etc.</em>) or nouns (<em>fact, ground, plea, view, law</em>) and followed by a verb.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 5: DOCUMENTS & DOWNLOADS -->
+    <section id="tab-documents" class="tab-panel">
+      <div class="card prose">
+        <h2>Complete Reports, Datasets &amp; Source Documents</h2>
+        <p>All generated reports, spreadsheets, source judgment texts, and Python scripts are hosted in this repository and available for direct download:</p>
+
+        <h3>Master Compiled Reports &amp; Datasets (All 200 Judgments)</h3>
+        <div class="download-grid">
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Grammar_Analysis_50_Cases_Report.docx" download><strong>Complete Word Report (.DOCX)</strong><span>Full paper with methodology, tables &amp; all 35 charts</span></a>
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Grammar_Analysis_50_Cases_Report.html" target="_blank"><strong>Complete Web Report (.HTML)</strong><span>Standalone academic paper layout</span></a>
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Grammar_Analysis_50_Cases_Report.md" download><strong>Complete Markdown Report (.MD)</strong><span>Plain-text Markdown source</span></a>
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Sample_Selection_List.csv" download><strong>Sample Selection List (.CSV)</strong><span>Exact list of the 200 sampled court cases</span></a>
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Compiled_Corpus_Report/Category_Comparison_Summary.xlsx" download><strong>Category Comparison (.XLSX)</strong><span>All 4 folders + combined corpus metrics</span></a>
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Compiled_Corpus_Report/All_Categories_Extracted_Clauses_Detail.xlsx" download><strong>All 9,345 Clauses (.XLSX)</strong><span>Every clause with article, sentence #, and full sentence</span></a>
+          <a class="dl-card" href="Grammar_Analysis_50_Cases/Compiled_Corpus_Report/All_Categories_Passive_Voice_Detail.xlsx" download><strong>All 8,961 Passives (.XLSX)</strong><span>Every passive voice instance with full sentence</span></a>
+          <a class="dl-card" href="analysis_50_cases.py" download><strong>Analysis Script (.PY)</strong><span>Reproducible Python NLP &amp; regex pipeline</span></a>
+        </div>
+
+        <h3>Per-Category Reports &amp; Spreadsheets</h3>
+        <div id="categoryDownloadsGrid" class="cat-dl-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PROVENANCE MODAL -->
+  <div id="provenanceModal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge" id="modalTypeBadge">Clause</span>
+          <h3 id="modalTitle">Provenance &amp; Sentence Context</h3>
+        </div>
+        <button id="modalCloseBtn" class="btn btn-secondary btn-sm">&times; Close</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button id="modalOpenArticleBtn" class="btn btn-primary">Open Full Judgment at This Sentence</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX -->
+  <div id="imageModal" class="modal" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h3 id="imgModalTitle">Figure</h3>
+        <button id="imgModalCloseBtn" class="btn btn-secondary btn-sm">&times; Close</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <img id="imgModalSrc" src="" alt="" style="max-width:100%;max-height:78vh;" />
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
